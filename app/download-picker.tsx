@@ -1,6 +1,7 @@
 'use client';
 
 import {useEffect, useState} from 'react';
+import {useQuery} from '@tanstack/react-query';
 import {downloads, type Download, type Platform} from './downloads';
 
 type DesktopPlatform = Extract<Platform, 'windows' | 'mac' | 'linux'>;
@@ -50,22 +51,18 @@ function DownloadCard({download, recommended, labels, loading}: {
 
 export default function DownloadPicker({locale, labels}: {locale: 'en' | 'fr'; labels: {mobile: string; desktop: string; note: string}}) {
   const [match, setMatch] = useState<Platform>();
-  const [releases, setReleases] = useState<Record<DesktopPlatform, Release>>({} as Record<DesktopPlatform, Release>);
-  const [loading, setLoading] = useState(true);
+  const {data, isPending} = useQuery({
+    queryKey: ['desktop-releases'],
+    queryFn: async (): Promise<ReleaseResponse> => {
+      const response = await fetch('/api/releases');
+      if (!response.ok) throw new Error('Release lookup failed');
+      return response.json() as Promise<ReleaseResponse>;
+    },
+  });
+  const releases = Object.fromEntries((data?.releases ?? []).map(release => [release.platform, release])) as Record<DesktopPlatform, Release>;
 
   useEffect(() => {
     setMatch(platform());
-    let active = true;
-    fetch('/api/releases').then(async response => {
-      if (!response.ok) throw new Error('Release lookup failed');
-      return response.json() as Promise<ReleaseResponse>;
-    }).then(data => {
-      if (!active) return;
-      setReleases(Object.fromEntries((data.releases ?? []).map(release => [release.platform, release])) as Record<DesktopPlatform, Release>);
-    }).catch(() => undefined).finally(() => {
-      if (active) setLoading(false);
-    });
-    return () => { active = false; };
   }, []);
 
   const local = locale === 'fr'
@@ -78,6 +75,6 @@ export default function DownloadPicker({locale, labels}: {locale: 'en' | 'fr'; l
 
   return <div><div className="groups">{(['mobile', 'desktop'] as const).map(group => <div className="group" key={group}>
     <h3>{labels[group]}</h3>
-    {displayDownloads.filter(download => download.group === group).map(download => <DownloadCard key={download.platform} download={download} recommended={match === download.platform} labels={local} loading={loading}/>) }
+    {displayDownloads.filter(download => download.group === group).map(download => <DownloadCard key={download.platform} download={download} recommended={match === download.platform} labels={local} loading={isPending}/>) }
   </div>)}</div><p className="note" role="status">{labels.note}</p></div>;
 }
