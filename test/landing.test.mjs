@@ -33,3 +33,11 @@ test('the visual system follows Another light and dark theme tokens', async () =
   assert.match(styles, /--secondary-container: #3c4b37/);
   assert.match(styles, /prefers-color-scheme: dark/);
 });
+
+test('desktop download links are resolved from release manifests without exposing update packages', async () => {
+  const releases = await readFile(new URL('../app/api/releases/route.ts', import.meta.url), 'utf8');
+  assert.match(releases, /releases\.\$\{platform/);
+  assert.match(releases, /assets\.windows\.json/);
+  assert.match(releases, /asset\.Type !== 'Portable'/);
+  assert.doesNotMatch(releases, /downloadUrl:.*FileName/);
+});

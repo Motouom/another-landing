@@ -183,6 +183,8 @@ nav {
 
 .group { display: grid; gap: 10px; }
 
+.download-item { display: grid; gap: 6px; }
+
 .group h3 {
   margin: 0 0 6px;
   color: var(--on-surface-variant);
@@ -244,6 +246,24 @@ nav {
   font-size: .7rem;
   font-style: normal;
   font-weight: 800;
+}
+
+.release-history {
+  padding: 0 12px;
+  color: var(--on-surface-variant);
+  font-size: .82rem;
+}
+
+.release-history summary {
+  width: fit-content;
+  cursor: pointer;
+  font-weight: 700;
+}
+
+.release-history span {
+  display: block;
+  margin-top: 7px;
+  line-height: 1.45;
 }
 
 .note {
