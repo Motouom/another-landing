@@ -4,10 +4,23 @@ import {readFile} from 'node:fs/promises';
 
 test('landing pages define both supported locales and every download target', async () => {
   const page = await readFile(new URL('../app/[locale]/page.tsx', import.meta.url), 'utf8');
-  const picker = await readFile(new URL('../app/download-picker.tsx', import.meta.url), 'utf8');
+  const downloads = await readFile(new URL('../app/downloads.ts', import.meta.url), 'utf8');
   assert.match(page, /locale:'en'/);
   assert.match(page, /locale:'fr'/);
   for (const platform of ['android', 'ios', 'windows', 'mac', 'linux']) {
-    assert.match(picker, new RegExp(`'${platform}'`));
+    assert.match(downloads, new RegExp(`platform: '${platform}'`));
   }
+});
+
+test('unreleased packages have an explicit accessible coming-soon state', async () => {
+  const picker = await readFile(new URL('../app/download-picker.tsx', import.meta.url), 'utf8');
+  assert.match(picker, /aria-disabled="true"/);
+  assert.match(picker, /Coming soon/);
+  assert.match(picker, /Bientôt disponible/);
+});
+
+test('the root route chooses a supported locale', async () => {
+  const proxy = await readFile(new URL('../proxy.ts', import.meta.url), 'utf8');
+  assert.match(proxy, /accept-language/);
+  assert.match(proxy, /NextResponse\.redirect/);
 });
