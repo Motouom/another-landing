@@ -24,3 +24,12 @@ test('the root route chooses a supported locale', async () => {
   assert.match(proxy, /accept-language/);
   assert.match(proxy, /NextResponse\.redirect/);
 });
+
+test('the visual system follows Another light and dark theme tokens', async () => {
+  const styles = await readFile(new URL('../app/styles.css', import.meta.url), 'utf8');
+  assert.match(styles, /--surface: #f8fbf1/);
+  assert.match(styles, /--surface: #191d17/);
+  assert.match(styles, /--secondary-container: #d7e8cd/);
+  assert.match(styles, /--secondary-container: #3c4b37/);
+  assert.match(styles, /prefers-color-scheme: dark/);
+});
