@@ -7,3 +7,8 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## This repository
+
+- `npm run verify` is what CI runs: type check, tests, production build.
+- Docs: `README.md`, `docs/` (how each part works) and `docs/architecture/` (arc42). A Markdown page stays under 2,400 words, and this file under 400; `npm test` checks both.
