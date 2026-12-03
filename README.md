@@ -17,7 +17,8 @@ npm ci
 npm run dev
 ```
 
-`npm run verify` type-checks, runs the content smoke test, and makes the production build. The site pre-renders `/en` and `/fr`; the tiny browser-only component only highlights the visitor's operating system.
+`npm run verify` type-checks, runs the content smoke test, and makes the production build. The site pre-renders `/en` and `/fr`. One small browser component
+highlights the visitor's operating system. It also asks `/api/releases` for the newest desktop installers.
 
 ## How it works
 
