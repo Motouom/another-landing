@@ -16,6 +16,7 @@ concurrency:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3
@@ -37,3 +38,8 @@ jobs:
           push: true
           tags: ${{ steps.metadata.outputs.tags }}
           labels: ${{ steps.metadata.outputs.labels }}
+          # Reuse the layers that earlier runs on main built (this job and verify.yml's container job):
+          # the `npm ci` layer is rebuilt only when package-lock.json changes. GitHub scopes the cache
+          # by branch, and this job runs on main, so it never reads layers a pull request wrote.
+          cache-from: type=gha,scope=landing-image
+          cache-to: type=gha,scope=landing-image,mode=max
