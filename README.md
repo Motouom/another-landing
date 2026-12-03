@@ -29,6 +29,10 @@ highlights the visitor's operating system. It also asks `/api/releases` for the 
 
 ## Contributing, security and licence
 
-The repository has no contributing guide, security policy or licence file yet. A pull request
-against `main` runs `npm run verify` and a container build in CI
-([verify.yml](.github/workflows/verify.yml)).
+- [`CONTRIBUTING.md`](CONTRIBUTING.md): how to build, test and open a pull request. A pull
+  request against `main` runs `npm run verify` and a container build in CI
+  ([verify.yml](.github/workflows/verify.yml)).
+- [`SECURITY.md`](SECURITY.md): how to report a vulnerability privately.
+
+Licensed under either of [Apache License, Version 2.0](LICENSE-APACHE) or
+[MIT license](LICENSE-MIT) at your option.
