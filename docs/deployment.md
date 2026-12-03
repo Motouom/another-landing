@@ -5,9 +5,10 @@ CI builds a container image of the site and publishes it on each merge to `main`
 
 ## The image
 
-Merges to `main` publish `ghcr.io/motouom/another-landing` with a `sha-<commit>` tag and
-`latest`. The production GitOps deployment must pin a `sha-<commit>` tag; it must not deploy
-the mutable `latest` tag.
+Merges to `main` publish `ghcr.io/<repository owner>/another-landing` with a `sha-<commit>`
+tag and `latest`. Today the owner is `skyengpro`, so the image is `ghcr.io/skyengpro/another-landing`
+([publish-container.yml](../.github/workflows/publish-container.yml)). The production GitOps
+deployment must pin a `sha-<commit>` tag; it must not deploy the mutable `latest` tag.
 
 The container listens on port `8080` as a non-root user. It is built from Next.js standalone
 output, so the runtime image contains only the production server and traced files.
