@@ -23,7 +23,8 @@ output, so the runtime image contains only the production server and traced file
 
 - The [Dockerfile](../Dockerfile) installs the dependencies and builds the site in earlier
   stages. Only the `runtime` stage ships.
-- The site sends no telemetry to Next.js: the Dockerfile sets `NEXT_TELEMETRY_DISABLED=1`.
+- Next.js telemetry is off in the build and at run time: the Dockerfile sets
+  `NEXT_TELEMETRY_DISABLED=1`.
 
 ## Related
 
