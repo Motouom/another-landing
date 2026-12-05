@@ -1,76 +1,53 @@
 import {NextResponse} from 'next/server';
 
-const baseUrl = 'https://another-prod-velopack.nbg1.your-objectstorage.com/desktop';
-const platforms = {
-  windows: {assetFeed: 'assets.windows.json', extensions: ['.exe', '.msi', '.zip']},
-  mac: {assetFeed: 'assets.osx.json', extensions: ['.pkg', '.dmg', '.zip']},
-  linux: {assetFeed: 'assets.linux.json', extensions: ['.appimage']},
-} as const;
+// Read per request, so the origin below can be set when the container starts.
+export const dynamic = 'force-dynamic';
 
-type Platform = keyof typeof platforms;
-type FeedAsset = {FileName?: unknown; Type?: unknown; Version?: unknown};
-type AssetFile = {RelativeFileName?: unknown; Type?: unknown};
+// The downloads service (another-releases): short links, presigned redirects and the signed update feeds. The landing never
+// reads the release bucket and never holds a bucket address; it asks this service for what to show and links to it.
+const defaultOrigin = 'https://downloads.another.camer.digital';
+const platforms = ['windows', 'mac', 'linux'] as const;
 
-function isFileName(value: unknown): value is string {
-  return typeof value === 'string' && /^[A-Za-z0-9._-]+$/.test(value);
+type Platform = (typeof platforms)[number];
+type Release = {platform: Platform; status: 'available' | 'unavailable'; version?: string; downloadUrl?: string; versions: string[]};
+
+// The origin is `https://host[:port]` and nothing else: the links this route returns start with it, and a bad value falls
+// back to the default rather than to a link the visitor could be sent to.
+function origin(): string {
+  const value = process.env.DOWNLOADS_ORIGIN?.trim();
+  if (!value) return defaultOrigin;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.origin === value.replace(/\/$/, '') ? url.origin : defaultOrigin;
+  } catch {
+    return defaultOrigin;
+  }
 }
 
-function compareVersions(left: string, right: string) {
-  const numbers = (value: string) => value.split(/[.-]/).map(part => Number.parseInt(part, 10) || 0);
-  const a = numbers(left);
-  const b = numbers(right);
-  for (let index = 0; index < Math.max(a.length, b.length); index += 1) {
-    if ((a[index] ?? 0) !== (b[index] ?? 0)) return (b[index] ?? 0) - (a[index] ?? 0);
-  }
-  return right.localeCompare(left);
+function unavailable(platform: Platform): Release {
+  return {platform, status: 'unavailable', versions: []};
 }
 
-async function json(url: string) {
-  const response = await fetch(url, {next: {revalidate: 300}});
-  if (!response.ok) throw new Error(`Release manifest returned ${response.status}`);
-  return response.json() as Promise<unknown>;
+function releaseFor(platform: Platform, entries: unknown[], base: string): Release {
+  const entry = entries.find((item): item is Record<string, unknown> => typeof item === 'object' && item !== null && (item as {platform?: unknown}).platform === platform);
+  if (!entry || entry.status !== 'available') return unavailable(platform);
+  const link = `${base}/download/${platform}`;
+  if (entry.url !== link || typeof entry.version !== 'string') return unavailable(platform);
+  const versions = Array.isArray(entry.versions) ? entry.versions.filter((version): version is string => typeof version === 'string').slice(0, 5) : [];
+  return {platform, status: 'available', version: entry.version, downloadUrl: link, versions};
 }
 
-async function releaseFor(platform: Platform) {
-  const {assetFeed, extensions} = platforms[platform];
-  const [releaseResult, assetsResult] = await Promise.allSettled([
-    json(`${baseUrl}/releases.${platform === 'mac' ? 'osx' : platform}.json`),
-    json(`${baseUrl}/${platforms[platform].assetFeed}`),
-  ]);
-
-  if (releaseResult.status !== 'fulfilled' || assetsResult.status !== 'fulfilled') {
-    return {platform, status: 'unavailable' as const, versions: [] as string[]};
-  }
-
-  const feed = releaseResult.value as {Assets?: unknown};
-  const feedAssets = Array.isArray(feed.Assets) ? feed.Assets as FeedAsset[] : [];
-  const versions = [...new Set(feedAssets
-    .filter(asset => asset.Type === 'Full' && typeof asset.Version === 'string')
-    .map(asset => asset.Version as string))]
-    .sort(compareVersions)
-    .slice(0, 5);
-  const assets = Array.isArray(assetsResult.value) ? assetsResult.value as AssetFile[] : [];
-  const installerFile = assets.flatMap(asset => {
-    const relativeFileName = asset.RelativeFileName;
-    if (asset.Type !== 'Portable' || !isFileName(relativeFileName)) return [];
-    return extensions.some(extension => relativeFileName.toLowerCase().endsWith(extension)) ? [relativeFileName] : [];
-  })[0];
-
-  if (!installerFile) {
-    return {platform, status: 'unavailable' as const, versions};
-  }
-
-  return {
-    platform,
-    status: 'available' as const,
-    version: versions[0],
-    downloadUrl: `${baseUrl}/${encodeURIComponent(installerFile)}`,
-    versions,
-  };
+async function index(base: string): Promise<unknown[]> {
+  const response = await fetch(`${base}/download/index.json`, {next: {revalidate: 300}});
+  if (!response.ok) throw new Error(`The downloads service returned ${response.status}`);
+  const body = await response.json() as {platforms?: unknown};
+  return Array.isArray(body.platforms) ? body.platforms : [];
 }
 
 export async function GET() {
-  const releases = await Promise.all((Object.keys(platforms) as Platform[]).map(releaseFor));
+  const base = origin();
+  const entries = await index(base).catch(() => [] as unknown[]);
+  const releases = platforms.map(platform => releaseFor(platform, entries, base));
   return NextResponse.json({releases}, {
     headers: {'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600'},
   });

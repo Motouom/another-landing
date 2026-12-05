@@ -1,8 +1,8 @@
 # How downloads work
 
 Each download button takes its link from one of two places. Mobile buttons read a fixed list
-in `app/downloads.ts`. Desktop buttons ask the `/api/releases` route, which reads the release
-feeds. Both are building blocks in the [building block view](architecture/05-building-block-view.md).
+in `app/downloads.ts`. Desktop buttons ask the `/api/releases` route, which asks the downloads service
+(another-releases) what to show. Both are building blocks in the [building block view](architecture/05-building-block-view.md).
 
 ## Mobile
 
@@ -10,11 +10,11 @@ Mobile download buttons intentionally remain unavailable until their store URLs 
 
 ## Desktop
 
-Desktop downloads resolve through `/api/releases`, which reads the public Velopack feeds and their adjacent asset manifests. The route serves only user-installable artifacts (for example, an AppImage or portable archive), never the `.nupkg` packages that installed apps use for self-updates. It caches feed responses for five minutes so each visitor receives a current release without adding a storage request to every page load.
+Desktop downloads resolve through `/api/releases`, which asks the downloads service (another-releases, on `downloads.<domain>`) for `/download/index.json`: for each platform, whether an installer exists, the newest version and the five most recent. The service reads the release bucket, which is private. The landing never reads the bucket and holds no bucket address.
 
-The release bucket must expose both `releases.<channel>.json` and `assets.<channel>.json`, plus the installer artifact named by the latter. A non-public or malformed manifest leaves that platform visibly unavailable rather than linking visitors to an invalid download.
+Each button links to the service's short link, `https://downloads.<domain>/download/<platform>` (`windows`, `mac` or `linux`). The service redirects it to a short-lived presigned URL of the installer, with a clean file name. The route returns a link only when it is exactly that short link, so the page cannot be made to link anywhere else. It caches the answer for five minutes. A failed or malformed answer leaves that platform visibly unavailable rather than linking visitors to an invalid download.
 
-The route reads one channel per platform: `windows`, `osx` and `linux`. It keeps up to five
+The origin comes from the environment variable `DOWNLOADS_ORIGIN` (`https://host`, read on each request); without it, or with a value that is not an `https` origin, it is `https://downloads.another.camer.digital`. The route keeps up to five
 recent full versions, and the newest one labels the button
 ([route.ts](../app/api/releases/route.ts)).
 
@@ -29,8 +29,8 @@ The browser component reads the user agent and marks the matching button "Your d
   "Temporarily unavailable".
 - The line "macOS & Linux available now" in the hero is fixed text in
   [page.tsx](../app/%5Blocale%5D/page.tsx). It does not follow the release feeds.
-- The tests in [landing.test.mjs](../test/landing.test.mjs) check that the route never links
-  an update package.
+- The tests in [landing.test.mjs](../test/landing.test.mjs) check that the route reads the downloads
+  service only, and that no file of the site names an object storage address.
 
 ## Related
 

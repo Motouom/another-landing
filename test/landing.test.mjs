@@ -34,10 +34,23 @@ test('the visual system follows Another light and dark theme tokens', async () =
   assert.match(styles, /prefers-color-scheme:dark/);
 });
 
-test('desktop download links are resolved from release manifests without exposing update packages', async () => {
+test('desktop download links come from the downloads service, never from the bucket', async () => {
   const releases = await readFile(new URL('../app/api/releases/route.ts', import.meta.url), 'utf8');
-  assert.match(releases, /releases\.\$\{platform\s*===/);
-  assert.match(releases, /assets\.windows\.json/);
-  assert.match(releases, /asset\.Type !== 'Portable'/);
-  assert.doesNotMatch(releases, /downloadUrl:.*FileName/);
+  assert.match(releases, /\/download\/index\.json/);
+  assert.match(releases, /entry\.url !== link/);
+  assert.doesNotMatch(releases, /objectstorage|releases\.\$\{|assets\.|Portable|FileName/);
+});
+
+test('no file of the site names an object storage address', async () => {
+  const {readdir} = await import('node:fs/promises');
+  const walk = async dir => (await Promise.all((await readdir(dir, {withFileTypes: true})).map(async entry => {
+    const path = new URL(`${entry.name}${entry.isDirectory() ? '/' : ''}`, dir);
+    return entry.isDirectory() ? walk(path) : [path];
+  }))).flat();
+  for (const dir of ['../app/', '../docs/', '../test/']) {
+    for (const file of await walk(new URL(dir, import.meta.url))) {
+      if (file.pathname.endsWith('landing.test.mjs')) continue;
+      assert.doesNotMatch(await readFile(file, 'utf8'), /your-objectstorage|another-prod-velopack/, file.pathname);
+    }
+  }
 });
