@@ -9,13 +9,13 @@ flowchart TB
     proxy["Locale redirect<br/>[proxy.ts]<br/>Sends / to /en or /fr"]
     pages["Pages<br/>[app/[locale]]<br/>Pre-rendered English and French pages"]
     picker["Download picker<br/>[Browser component, TanStack Query]<br/>Fills the buttons and marks the visitor's device"]
-    route["Release route<br/>[app/api/releases]<br/>Reads the feeds, returns one link per desktop platform"]
+    route["Release route<br/>[app/api/releases]<br/>Asks the downloads service, returns one link per desktop platform"]
   end
-  bucket["Release bucket<br/>[External system]"]
+  downloads["Downloads service<br/>[External system: another-releases]"]
   proxy --> pages
   pages -->|Renders| picker
   picker -->|GET /api/releases, JSON| route
-  route -->|Reads feeds, HTTPS| bucket
+  route -->|GET /download/index.json, HTTPS| downloads
 ```
 
 | Block | Code | Responsibility |
@@ -25,7 +25,7 @@ flowchart TB
 | Download list | [app/downloads.ts](../../app/downloads.ts) | The five platforms, and the fixed store links once they exist |
 | Download picker | [app/download-picker.tsx](../../app/download-picker.tsx) | Calls the release route and shows each button's state |
 | Query client | [app/query-provider.tsx](../../app/query-provider.tsx) | Keeps a release answer for five minutes and retries once |
-| Release route | [app/api/releases/route.ts](../../app/api/releases/route.ts) | Picks the installer and the five newest versions per desktop platform |
+| Release route | [app/api/releases/route.ts](../../app/api/releases/route.ts) | Returns the short link and the five newest versions per desktop platform |
 | Robots | [app/robots.ts](../../app/robots.ts) | Lets every crawler index every path |
 | Styles | [app/styles.css](../../app/styles.css) | Tailwind, and the light and dark theme tokens |
 
