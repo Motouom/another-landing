@@ -23,12 +23,22 @@ recent full versions, and the newest one labels the button
 The browser component reads the user agent and marks the matching button "Your device"
 ([download-picker.tsx](../app/download-picker.tsx)).
 
+## Screenshots
+
+[docs/screenshots](screenshots) keeps one picture per state a visitor can see, in each language. They show the page as a visitor sees it
+while the downloads service has no release yet: every desktop card says "Coming soon" ("Bientôt disponible" in French), with no link.
+
+- [English](screenshots/downloads-coming-soon-en.png) and [French](screenshots/downloads-coming-soon-fr.png).
+
+Take them again after a change to the picker. Build the site, serve it with `node .next/standalone/server.js`, then run headless Chrome
+at 1280 by 2600 pixels: `chrome --headless=new --window-size=1280,2600 --virtual-time-budget=12000 --screenshot=FILE URL`.
+
 ## Limits and gotchas
 
-- A button without a link says "Coming soon". A desktop button whose feed failed says
-  "Temporarily unavailable".
-- The line "macOS & Linux available now" in the hero is fixed text in
-  [page.tsx](../app/%5Blocale%5D/page.tsx). It does not follow the release feeds.
+- A button without a link says "Coming soon". That is a platform the downloads service answered for and has no release of yet. It is
+  never a link, so a visitor never reaches a 404. When the service does not answer, or answers nonsense, the desktop buttons say
+  "Temporarily unavailable" instead.
+- The hero no longer claims that a platform is available: the buttons say so, from the service's answer.
 - The tests in [landing.test.mjs](../test/landing.test.mjs) check that the route reads the downloads
   service only, and that no file of the site names an object storage address.
 
