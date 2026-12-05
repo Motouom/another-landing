@@ -9,7 +9,9 @@ const defaultOrigin = 'https://downloads.another.camer.digital';
 const platforms = ['windows', 'mac', 'linux'] as const;
 
 type Platform = (typeof platforms)[number];
-type Release = {platform: Platform; status: 'available' | 'unavailable'; version?: string; downloadUrl?: string; versions: string[]};
+// `unavailable`: the downloads service answered and has no release of this platform yet (the page says "coming soon").
+// `error`: the service did not answer or answered nonsense (the page says "temporarily unavailable").
+type Release = {platform: Platform; status: 'available' | 'unavailable' | 'error'; version?: string; downloadUrl?: string; versions: string[]};
 
 // The origin is `https://host[:port]` and nothing else: the links this route returns start with it, and a bad value falls
 // back to the default rather than to a link the visitor could be sent to.
@@ -28,6 +30,10 @@ function unavailable(platform: Platform): Release {
   return {platform, status: 'unavailable', versions: []};
 }
 
+function failed(platform: Platform): Release {
+  return {platform, status: 'error', versions: []};
+}
+
 function releaseFor(platform: Platform, entries: unknown[], base: string): Release {
   const entry = entries.find((item): item is Record<string, unknown> => typeof item === 'object' && item !== null && (item as {platform?: unknown}).platform === platform);
   if (!entry || entry.status !== 'available') return unavailable(platform);
@@ -41,13 +47,14 @@ async function index(base: string): Promise<unknown[]> {
   const response = await fetch(`${base}/download/index.json`, {next: {revalidate: 300}});
   if (!response.ok) throw new Error(`The downloads service returned ${response.status}`);
   const body = await response.json() as {platforms?: unknown};
-  return Array.isArray(body.platforms) ? body.platforms : [];
+  if (!Array.isArray(body.platforms)) throw new Error('The downloads service answered with no platform list');
+  return body.platforms;
 }
 
 export async function GET() {
   const base = origin();
-  const entries = await index(base).catch(() => [] as unknown[]);
-  const releases = platforms.map(platform => releaseFor(platform, entries, base));
+  const entries = await index(base).then(list => list, () => undefined);
+  const releases = platforms.map(platform => entries ? releaseFor(platform, entries, base) : failed(platform));
   return NextResponse.json({releases}, {
     headers: {'Cache-Control': 'public, max-age=0, s-maxage=300, stale-while-revalidate=600'},
   });

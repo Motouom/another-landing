@@ -19,6 +19,17 @@ test('unreleased packages have an explicit accessible coming-soon state', async 
   assert.match(picker, /Bientôt disponible/);
 });
 
+test('a platform with no release yet says coming soon, and only a failed lookup says temporarily unavailable', async () => {
+  const releases = await readFile(new URL('../app/api/releases/route.ts', import.meta.url), 'utf8');
+  const picker = await readFile(new URL('../app/download-picker.tsx', import.meta.url), 'utf8');
+  const page = await readFile(new URL('../app/[locale]/page.tsx', import.meta.url), 'utf8');
+  assert.match(releases, /status: 'error'/);
+  assert.match(releases, /No platform list|no platform list/);
+  assert.match(picker, /release\?\.status === 'error' \? labels\.unavailable : labels\.comingSoon/);
+  assert.match(picker, /isError/);
+  assert.doesNotMatch(page, /available now/);
+});
+
 test('the root route chooses a supported locale', async () => {
   const proxy = await readFile(new URL('../proxy.ts', import.meta.url), 'utf8');
   assert.match(proxy, /accept-language/);
